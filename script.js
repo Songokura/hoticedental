@@ -147,7 +147,7 @@
       var y = w.pageYOffset, vh = w.innerHeight;
       if (hdr) hdr.classList.toggle('is-solid', y > 30 || !mqDesk.matches);
       if (mbar) mbar.classList.toggle('is-on', y > vh * 0.5);
-      stepsProgress(vh); navActive(vh);
+      navActive(vh);
     });
   }
   w.addEventListener('scroll', onScroll, { passive: true });
@@ -195,32 +195,42 @@
   }
 
   /* ---------- шаги ---------- */
-  var stepsEl = $('#steps'), stepEls = $$('.step'), stepLine = $('.steps__line i');
-  function stepsProgress(vh) {
-    if (!stepsEl) return;
-    var r = stepsEl.getBoundingClientRect(); if (r.bottom < -200 || r.top > vh + 200) return;
-    var p = Math.min(1, Math.max(0, (vh * 0.72 - r.top) / r.height));
-    if (stepLine) stepLine.style.setProperty('--p', p.toFixed(3));
-    var cur = 0;
-    stepEls.forEach(function (s, i) { var top = s.getBoundingClientRect().top; s.classList.toggle('is-on', top < vh * 0.72); if (top < vh * 0.5) cur = i; });
-    if (w.innerWidth > 899 && cur !== lastStep) { lastStep = cur; showStep(cur); }
-  }
-  /* фото шага: на десктопе - по прокрутке и наведению, на телефоне - по очереди */
-  var lastStep = -1, shown = 0, stepImgs = $$('#stepPh img'), stepCaps = $$('#stepCap > span');
-  function showStep(i) {
-    shown = i;
-    [stepImgs, stepCaps].forEach(function (set) { set.forEach(function (x, k) { x.classList.toggle('is-on', k === i); }); });
-    stepEls.forEach(function (x, k) { x.classList.toggle('is-cur', k === i); });
-  }
-  stepEls.forEach(function (s, i) {
-    s.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') showStep(i); });
-    s.addEventListener('click', function () { showStep(i); });
-  });
-  if (stepImgs.length && 'IntersectionObserver' in w) {
-    var phSeen = false;
-    new IntersectionObserver(function (en) { phSeen = en[0].isIntersecting; if (phSeen) stepImgs.forEach(function (x) { x.loading = 'eager'; }); }, { threshold: 0.35 }).observe($('#stepPh'));
-    if (!w.matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(function () { if (phSeen && w.innerWidth <= 899 && !d.hidden) showStep((shown + 1) % stepImgs.length); }, 2800);
-  }
+  /* один таймер ведёт всё сразу: кружок, линию, заголовок, фото и подпись */
+  var stepEls = $$('.step'), stepLine = $('.steps__line i'), stepImgs = $$('#stepPh img'), stepCaps = $$('#stepCap > span');
+  (function () {
+    if (!stepEls.length || stepImgs.length !== stepEls.length) return;
+    var HOLD = 3500, cur = 0, timer = 0, seen = false, held = false;
+    var calm = w.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in w);
+    function linePos(i) { return Math.min(1, (stepEls[i].offsetTop - stepEls[0].offsetTop) / (stepLine.offsetHeight || 1)); }
+    function line(i, run) {
+      stepLine.style.transition = 'none'; stepLine.style.setProperty('--p', linePos(i).toFixed(4));
+      if (!run || i === stepEls.length - 1) return;
+      void stepLine.offsetWidth;
+      stepLine.style.transition = 'transform ' + HOLD + 'ms linear'; stepLine.style.setProperty('--p', linePos(i + 1).toFixed(4));
+    }
+    function show(i) {
+      if (i !== cur) stepImgs.forEach(function (x, k) { x.classList.toggle('was', k === cur); x.classList.toggle('is-on', k === i); });
+      cur = i;
+      stepCaps.forEach(function (x, k) { x.classList.toggle('is-on', k === i); });
+      stepEls.forEach(function (x, k) { x.classList.toggle('is-on', k <= i); x.classList.toggle('is-cur', k === i); });
+      clearTimeout(timer);
+      var run = seen && !held && !calm && !d.hidden;
+      line(i, run);
+      if (run) timer = setTimeout(function () { show((cur + 1) % stepEls.length); }, HOLD);
+    }
+    stepEls.forEach(function (s, i) {
+      s.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { held = true; show(i); } });
+      s.addEventListener('click', function () { held = true; show(i); });
+    });
+    $('#steps').addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { held = false; show(cur); } });
+    d.addEventListener('visibilitychange', function () { show(cur); });
+    w.addEventListener('resize', function () { if (!timer || held) line(cur, false); });
+    if ('IntersectionObserver' in w) {
+      new IntersectionObserver(function (en, ob) { if (en[0].isIntersecting) { stepImgs.forEach(function (x) { x.loading = 'eager'; }); ob.disconnect(); } }, { rootMargin: '900px' }).observe($('#stepPh'));
+      new IntersectionObserver(function (en) { var v = en[en.length - 1].isIntersecting; if (v !== seen) { seen = v; show(cur); } }, { threshold: 0.5 }).observe($('#stepPh'));
+    }
+    show(0);
+  })();
 
   /* ---------- раскрытия ---------- */
   $$('.head').forEach(function (h) { $$(':scope > *', h).forEach(function (el, i) { el.classList.add('rv'); el.style.transitionDelay = (i * 0.08) + 's'; }); });
