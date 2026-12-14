@@ -19,12 +19,14 @@
     return n.getUTCHours() * 60 + n.getUTCMinutes();
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
+  /* рассрочка Kaspi 0-0-24 действует по 31.12.2026 включительно, дальше блок и упоминания скрываются сами */
+  if (Date.now() >= Date.UTC(2026, 11, 31, 19, 0, 0)) root.classList.add('kaspi-off');
   function tick() {
     var m = astanaMinutes();
     var open = m >= 600 || m < 120;
     var day = m >= 510 && m < 1050; // 08:30-17:30 светло
     if (hero) { hero.setAttribute('data-phase', day ? 'day' : 'night'); hero.setAttribute('data-open', open ? '1' : '0'); }
-    $$('[data-status]').forEach(function (el) { el.classList.toggle('is-closed', !open); });
+    $$('[data-status]').forEach(function (el) { el.classList.toggle('is-closed', !open); el.classList.toggle('is-late', open && (m >= 1200 || m < 120)); });
     $$('[data-clock]').forEach(function (el) { el.textContent = pad(Math.floor(m / 60)) + ':' + pad(m % 60); });
     var now = ((m - 600 + 1440) % 1440) / 960;
     $$('[data-dayscale]').forEach(function (el) {
@@ -199,7 +201,25 @@
     var r = stepsEl.getBoundingClientRect(); if (r.bottom < -200 || r.top > vh + 200) return;
     var p = Math.min(1, Math.max(0, (vh * 0.72 - r.top) / r.height));
     if (stepLine) stepLine.style.setProperty('--p', p.toFixed(3));
-    stepEls.forEach(function (s) { s.classList.toggle('is-on', s.getBoundingClientRect().top < vh * 0.72); });
+    var cur = 0;
+    stepEls.forEach(function (s, i) { var top = s.getBoundingClientRect().top; s.classList.toggle('is-on', top < vh * 0.72); if (top < vh * 0.5) cur = i; });
+    if (w.innerWidth > 899 && cur !== lastStep) { lastStep = cur; showStep(cur); }
+  }
+  /* фото шага: на десктопе - по прокрутке и наведению, на телефоне - по очереди */
+  var lastStep = -1, shown = 0, stepImgs = $$('#stepPh img'), stepCaps = $$('#stepCap > span');
+  function showStep(i) {
+    shown = i;
+    [stepImgs, stepCaps].forEach(function (set) { set.forEach(function (x, k) { x.classList.toggle('is-on', k === i); }); });
+    stepEls.forEach(function (x, k) { x.classList.toggle('is-cur', k === i); });
+  }
+  stepEls.forEach(function (s, i) {
+    s.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') showStep(i); });
+    s.addEventListener('click', function () { showStep(i); });
+  });
+  if (stepImgs.length && 'IntersectionObserver' in w) {
+    var phSeen = false;
+    new IntersectionObserver(function (en) { phSeen = en[0].isIntersecting; if (phSeen) stepImgs.forEach(function (x) { x.loading = 'eager'; }); }, { threshold: 0.35 }).observe($('#stepPh'));
+    if (!w.matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(function () { if (phSeen && w.innerWidth <= 899 && !d.hidden) showStep((shown + 1) % stepImgs.length); }, 2800);
   }
 
   /* ---------- раскрытия ---------- */
@@ -358,7 +378,7 @@
     $$('[data-par]').forEach(function (el) {
       gsap.fromTo(el, { y: -parseFloat(el.getAttribute('data-par')) }, { y: parseFloat(el.getAttribute('data-par')), ease: 'none', scrollTrigger: { trigger: el.parentNode, start: 'top bottom', end: 'bottom top', scrub: true } });
     });
-    $$('.doorframe img').forEach(function (im) {
+    $$('.doorframe:not(.doorframe--steps) img').forEach(function (im) {
       gsap.fromTo(im, { scale: 1.14 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: im, start: 'top bottom', end: 'bottom top', scrub: true } });
     });
     var cnt = $('[data-count]');
