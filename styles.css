@@ -574,3 +574,28 @@ html[lang="kk"] .hero h1{font-size:clamp(26px,min(3.7vw,6.4vh),68px)}
 }
 /* подписи часов точно под своими делениями */
 .dayscale__lab span:nth-child(2){transform:translateX(-25%)}.dayscale__lab span:nth-child(4){transform:translateX(25%)}
+
+/* ========= СЕЗОНЫ: зима - как нарисовано выше, остальные перекрывают её =========
+   data-season ставит скрипт в <head> по дате Астаны; просмотр: ?s=winter|spring|summer|autumn */
+.crown,.tree--side,.planter,.litter{display:none}
+:root:not([data-season="winter"])[data-season] :is(.crown,.tree--side,.planter){display:block}
+:root:not([data-season="winter"])[data-season] :is(.f-snowcap,.f-snowline,.f-bench,.drift,.vent){display:none}
+:is([data-season="spring"],[data-season="autumn"]) .litter{display:block}
+[data-season="spring"] .litter ellipse:nth-child(2n){display:none}
+.planter .tulip,[data-season="spring"] .planter .bloom{display:none}
+[data-season="spring"] .planter .tulip{display:block}
+.cr1{fill:var(--cr1)}.cr2{fill:var(--cr2)}.cr3{fill:var(--cr3)}
+.fl1{fill:var(--fl1)}.fl2{fill:var(--fl2)}.pl-g,.tu-l{fill:var(--pl-g)}.tu-s{fill:none;stroke:var(--pl-g);stroke-width:1.6}
+.pl-b{fill:#5A3416}.pl-t{fill:#8A5626}
+.lt1{fill:var(--lt1)}.lt2{fill:var(--lt2)}.lt3{fill:var(--lt3)}
+:root:not([data-season="winter"])[data-season] .f-lawn{fill:var(--c-lawn)}
+:root:not([data-season="winter"])[data-season] .f-curb{fill:var(--c-curb)}
+.crown{transform-box:fill-box;transform-origin:50% 100%;animation:sway 7s ease-in-out infinite}
+.tree:nth-of-type(2n) .crown{animation-delay:-3s}
+@keyframes sway{0%,100%{transform:rotate(-1.1deg)}50%{transform:rotate(1.3deg)}}
+[data-season="spring"] .hero{--sky:linear-gradient(180deg,#060C1A 0%,#101F3C 40%,#233F66 78%,#45597F 100%);--c-lawn:#1D4136;--c-ground:#1D2F50;--c-curb:#2C426A;--c-cap:#22375A;--cr1:#2B5345;--cr2:#3C6C53;--cr3:#C39AB2;--fl1:#E88BA6;--fl2:#F6D27A;--lt1:#8E7690;--lt2:#A98AA0;--lt3:#70607F;--pl-g:#2C6048;--c-tree:#1A1F2C}
+[data-season="spring"] .hero[data-phase="day"]{--sky:linear-gradient(180deg,#7DB4E6 0%,#B2D6F2 40%,#E6F1F6 78%,#FBF3F1 100%);--c-lawn:#93C172;--c-ground:#D3D9E0;--c-curb:#EDF0F3;--c-cap:#8A9DB7;--cr1:#86B661;--cr2:#A6CE7C;--cr3:#FBD3DF;--fl1:#E8587F;--fl2:#FFC94D;--lt1:#FFFFFF;--lt2:#F9CBD9;--lt3:#F2B2C7;--pl-g:#4F9150;--c-tree:#5B4634;--c-road:#9DA9B7}
+[data-season="summer"] .hero{--sky:linear-gradient(180deg,#071022 0%,#10284C 40%,#1F456B 78%,#4A6A86 100%);--c-lawn:#17392F;--c-ground:#1D2F50;--c-curb:#2C426A;--c-cap:#22375A;--cr1:#17402F;--cr2:#22573F;--cr3:#33714F;--fl1:#E9788A;--fl2:#F4E3C4;--lt1:#17392F;--lt2:#17392F;--lt3:#17392F;--pl-g:#2C6048;--c-tree:#1A1F2C}
+[data-season="summer"] .hero[data-phase="day"]{--sky:linear-gradient(180deg,#4F9FE4 0%,#92C8F2 40%,#D3EAF8 78%,#F2F8FA 100%);--c-lawn:#79B25E;--c-ground:#D3D9E0;--c-curb:#EDF0F3;--c-cap:#8A9DB7;--cr1:#47894A;--cr2:#62A757;--cr3:#86C56E;--fl1:#E5476B;--fl2:#FFF3DC;--lt1:#79B25E;--lt2:#79B25E;--lt3:#79B25E;--pl-g:#4F9150;--c-tree:#5B4634;--c-road:#9DA9B7}
+[data-season="autumn"] .hero{--sky:linear-gradient(180deg,#080C18 0%,#171F38 40%,#33385A 78%,#665069 100%);--c-lawn:#3A3728;--c-ground:#1D2F50;--c-curb:#2C426A;--c-cap:#22375A;--cr1:#7A4319;--cr2:#A5621F;--cr3:#CE8A33;--fl1:#D98432;--fl2:#A33A4A;--lt1:#8F5420;--lt2:#6F3A1C;--lt3:#AE7A2E;--pl-g:#4A4A26;--c-tree:#1A1F2C}
+[data-season="autumn"] .hero[data-phase="day"]{--sky:linear-gradient(180deg,#8FB2D2 0%,#C3D5E2 40%,#EEE8DC 78%,#F8EFE0 100%);--c-lawn:#B9AA62;--c-ground:#D3D9E0;--c-curb:#EDF0F3;--c-cap:#8A9DB7;--cr1:#CC7526;--cr2:#E79834;--cr3:#F5C552;--fl1:#F0952B;--fl2:#A82F45;--lt1:#E08A2C;--lt2:#C25E26;--lt3:#EDB63F;--pl-g:#7F8A3A;--c-tree:#5B4634;--c-road:#9DA9B7}

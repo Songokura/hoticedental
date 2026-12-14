@@ -21,10 +21,13 @@
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   /* рассрочка Kaspi 0-0-24 действует по 31.12.2026 включительно, дальше блок и упоминания скрываются сами */
   if (Date.now() >= Date.UTC(2026, 11, 31, 19, 0, 0)) root.classList.add('kaspi-off');
+  /* сезон ставит короткий скрипт в <head> по дате Астаны, ?s=summer - посмотреть другой; у каждого сезона свой световой день */
+  var season = root.getAttribute('data-season') || 'winter';
+  var LIGHT = { winter: [510, 1050], spring: [330, 1185], summer: [270, 1230], autumn: [405, 1095] }[season];
   function tick() {
     var m = astanaMinutes();
     var open = m >= 600 || m < 120;
-    var day = m >= 510 && m < 1050; // 08:30-17:30 светло
+    var day = m >= LIGHT[0] && m < LIGHT[1];
     if (hero) { hero.setAttribute('data-phase', day ? 'day' : 'night'); hero.setAttribute('data-open', open ? '1' : '0'); }
     $$('[data-status]').forEach(function (el) { el.classList.toggle('is-closed', !open); el.classList.toggle('is-late', open && (m >= 1200 || m < 120)); });
     $$('[data-clock]').forEach(function (el) { el.textContent = pad(Math.floor(m / 60)) + ':' + pad(m % 60); });
@@ -282,7 +285,7 @@
     zoom.addEventListener('click', function (e) { if (e.target === zoom || e.target.closest('.zoom__x')) zoom.close(); });
   }
 
-  /* ---------- снег ---------- */
+  /* ---------- в воздухе: снег, лепестки, пух и светлячки, листья ---------- */
   function Snow(cv, opt) {
     if (!cv || RM) return null;
     var ctx = cv.getContext('2d'), W = 0, H = 0, fl = [], run = false, raf = 0, dpr = Math.min(w.devicePixelRatio || 1, 1.5), last = 0;
@@ -290,13 +293,15 @@
       var r = cv.getBoundingClientRect(); W = r.width; H = r.height; if (!W || !H) return;
       cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       var n = Math.min(opt.max || 200, Math.round(W * H / 8500)); fl = [];
+      if (season !== 'winter') n = Math.max(season === 'summer' ? 14 : 9, Math.round(n * (season === 'spring' ? .15 : .2)));
       for (var i = 0; i < n; i++) fl.push(mk(true));
     }
-    function mk(any) { var z = Math.random(); return { x: Math.random() * W, y: any ? Math.random() * H : -6, r: .6 + z * 2.1, v: 14 + z * 42, a: .25 + z * .65, ph: Math.random() * 6.28, sw: 6 + Math.random() * 14 }; }
+    function mk(any) { var z = Math.random(); return { c: Math.floor(Math.random() * 3), k: Math.random(), y0: Math.random() * H, x: Math.random() * W, y: any ? Math.random() * H : -6, r: .6 + z * 2.1, v: 14 + z * 42, a: .25 + z * .65, ph: Math.random() * 6.28, sw: 6 + Math.random() * 14 }; }
     function frame(t) {
       if (!run) return; raf = requestAnimationFrame(frame);
       var dt = Math.min(.05, (t - last) / 1000 || .016); last = t;
       ctx.clearRect(0, 0, W, H);
+      if (season !== 'winter') { drift(dt); return; }
       var gl = opt.glow ? opt.glow() : null;
       for (var i = 0; i < fl.length; i++) {
         var f = fl[i]; f.y += f.v * dt; f.ph += dt; f.x += Math.sin(f.ph) * f.sw * dt + 5 * dt;
@@ -306,6 +311,37 @@
         ctx.globalAlpha = Math.min(1, f.a + warm * .5);
         ctx.fillStyle = warm > .08 ? 'rgb(255,' + Math.round(255 - warm * 60) + ',' + Math.round(255 - warm * 150) + ')' : '#fff';
         ctx.beginPath(); ctx.arc(f.x, f.y, f.r + warm * .5, 0, 6.283); ctx.fill();
+      }
+    }
+    var TONE = { spring: ['#FFFFFF', '#FBD3DF', '#F4AFC6'], autumn: ['#E99B37', '#D0682A', '#F4C04E'] }[season];
+    function drift(dt) {
+      var night = !opt.hero || hero.getAttribute('data-phase') === 'night';
+      for (var i = 0; i < fl.length; i++) {
+        var f = fl[i]; f.ph += dt;
+        if (season === 'summer' && night) {
+          // светлячок: медленно кружит и то вспыхивает, то гаснет
+          var x = f.x + Math.sin(f.ph * .35 + f.k * 6) * 34, y = H * .45 + f.y0 * .5 + Math.cos(f.ph * .5) * 16;
+          var g = Math.pow(Math.max(0, Math.sin(f.ph * (.7 + f.k * .5))), 2), R = 9 + f.k * 6;
+          if (g < .02) continue;
+          var gr = ctx.createRadialGradient(x, y, 0, x, y, R);
+          gr.addColorStop(0, 'rgba(255,246,190,1)'); gr.addColorStop(.22, 'rgba(236,240,130,.8)'); gr.addColorStop(1, 'rgba(200,230,110,0)');
+          ctx.globalAlpha = g; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, R, 0, 6.283); ctx.fill();
+          continue;
+        }
+        var fluff = season === 'summer';
+        f.y += (fluff ? 7 + f.k * 9 : 16 + f.k * 22) * dt; f.x += (Math.sin(f.ph * .9) * (fluff ? 12 : 26) + 9) * dt;
+        if (f.y > H + 10) { fl[i] = mk(false); continue; } if (f.x > W + 10) f.x = -10;
+        ctx.globalAlpha = fluff ? .75 : night ? .7 : .95;
+        ctx.fillStyle = fluff ? '#fff' : TONE[f.c];
+        ctx.save(); ctx.translate(f.x, f.y);
+        if (fluff) { ctx.beginPath(); ctx.arc(0, 0, 1.2 + f.k, 0, 6.283); ctx.fill(); }
+        else {
+          // лист или лепесток: вращается и переворачивается ребром
+          var L = season === 'autumn' ? 5 + f.k * 3 : 3 + f.k * 1.8;
+          ctx.rotate(f.ph * (.5 + f.k) + f.k * 6); ctx.scale(1, .35 + .65 * Math.abs(Math.sin(f.ph * 1.3)));
+          ctx.beginPath(); ctx.moveTo(-L, 0); ctx.quadraticCurveTo(0, -L * .9, L, 0); ctx.quadraticCurveTo(0, L * .9, -L, 0); ctx.fill();
+        }
+        ctx.restore();
       }
     }
     size(); var rt; w.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(size, 200); });
@@ -320,7 +356,7 @@
     var r = door.getBoundingClientRect(), s = scene.getBoundingClientRect();
     doorPos = { x: r.left + r.width / 2 - s.left, y: r.top + r.height * .55 - s.top, r: Math.max(s.width, s.height) * .3 };
   }
-  var snow1 = Snow($('#snow'), { max: 230, glow: function () { return (hero && hero.getAttribute('data-open') === '1' && !zoomed) ? doorPos : null; } });
+  var snow1 = Snow($('#snow'), { hero: true, max: 230, glow: function () { return (hero && hero.getAttribute('data-open') === '1' && !zoomed) ? doorPos : null; } });
   var snow2 = Snow($('#snow2'), { max: 120 });
   var zoomed = false;
   function watch(el, on, off) {
