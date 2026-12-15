@@ -274,6 +274,7 @@
       var txt = HI + 'Заявка с сайта HOT ICE Dental.\nИмя: ' + name.value.trim() + '\nТелефон: ' + ph.value + '\nОбращение: ' + form.elements.what.value;
       var tm = form.elements.time.value.trim(); if (tm) txt += '\nУдобное время: ' + tm;
       w.open(waUrl(txt), '_blank', 'noopener');
+      fireConv('form');
       var okMsg = $('.form__ok', form); if (okMsg) okMsg.hidden = false;
     });
   }
@@ -439,3 +440,15 @@
   if (d.readyState === 'complete') boot(); else w.addEventListener('load', boot);
   onScroll();
 })();
+
+/* конверсии Google Ads: звонок, WhatsApp, форма */
+function fireConv(key) {
+  if (typeof window.gtag_report_conversion !== 'function' || !window.AW_CONV) return;
+  var sendTo = window.AW_CONV[key];
+  if (sendTo) window.gtag_report_conversion(undefined, sendTo);
+}
+document.addEventListener('click', function (e) {
+  var a = e.target && e.target.closest ? e.target.closest('a[href^="tel:"], a[href*="wa.me"]') : null;
+  if (!a) return;
+  fireConv(a.getAttribute('href').indexOf('tel:') === 0 ? 'phone' : 'contact');
+});

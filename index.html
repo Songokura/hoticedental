@@ -26,7 +26,27 @@
 <link rel="preload" href="assets/fonts/golostext-cyrillic-f57bdd.woff2" as="font" type="font/woff2" crossorigin>
 <script>(function(r){r.classList.add('js');var s=(location.search.match(/[?&]s=(winter|spring|summer|autumn)/)||[])[1],m=new Date(Date.now()+18e6).getUTCMonth();r.setAttribute('data-season',s||(m<3||m>9?'winter':m<5?'spring':m<8?'summer':'autumn'))})(document.documentElement)</script>
 <link rel="preload" as="image" href="assets/logo-word.webp">
-<link rel="stylesheet" href="styles.css?v=20261215-2">
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TZD7MF6G"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  window.AW_CONV = {
+    phone: 'AW-18636612547/Q8-HCN-NmM0dEMPH0LZF',
+    contact: 'AW-18636612547/TUA_CLPdkc0dEMPH0LZF',
+    form: 'AW-18636612547/d9ucCO6umM0dEMPH0LZF'
+  };
+  function gtag_report_conversion(url, sendTo) {
+    gtag('event', 'conversion', {
+      'send_to': sendTo || window.AW_CONV.phone,
+      'value': 1.0,
+      'currency': 'USD',
+      'transport_type': 'beacon'
+    });
+    return false;
+  }
+</script>
+<link rel="stylesheet" href="styles.css?v=20261215-3">
 <script src="https://lead-bot.sultan-askarov-kz.workers.dev/t.js" data-site="hoticedental" defer></script>
 </head>
 <body>
@@ -407,6 +427,6 @@
 <script src="assets/vendor/gsap.min.js" defer></script>
 <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
 <script src="assets/vendor/lenis.min.js" defer></script>
-<script src="script.js?v=20261215-2" defer></script>
+<script src="script.js?v=20261215-3" defer></script>
 </body>
 </html>
